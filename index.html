@@ -12,7 +12,7 @@
   <div class="app">
     <!-- top nav bar here  -->
     <header class="topbar">
-      <div class="topmeta">⬡ D&AD Hex Image Studio</div>
+      <div class="topmeta">D&AD Hex Image Studio</div>
 
       <div class="mode-switcher">
         <span class="mode-name" id="modeName">Image Mode</span>
@@ -77,6 +77,16 @@
             <label for="height">Height</label>
             <input id="height" type="number" min="1" max="12000" value="1080">
           </div>
+        </div>
+
+        <div class="field">
+          <label for="exportScale">PNG export size</label>
+          <select id="exportScale" aria-label="PNG export size">
+            <!-- <option value="1">1×</option> -->
+            <option value="2">2×</option>
+            <!-- <option value="3">3×</option> -->
+            <option value="4">4× (print)</option>
+          </select>
         </div>
 
         <!-- <div class="fieldgrid fieldgrid-spaced">

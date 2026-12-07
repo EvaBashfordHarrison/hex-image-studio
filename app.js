@@ -15,6 +15,7 @@
   ];
 
   const DEFAULTS = {
+    exportScale: 2,
     spacing: 6,
     maxSize: 100,
     cutoff: 4,
@@ -33,8 +34,8 @@
     background: true, // is checked
     width: 1080,
     height: 1080,
-    // dpi: 300,
-    // units: 'px',
+    dpi: 300,
+    units: 'px',
     imageFit: 'contain',
     zoom: 100,
     posX: 50,
@@ -122,6 +123,7 @@
 
 
   let sourceImage = null;
+  let sourceFileName = null;
   let renderTimer = null;
   let imageLoadToken = 0;
 
@@ -205,9 +207,29 @@
       valid: true,
       width: roundedWidth,
       height: roundedHeight,
-      // dpi: DPI,
+      dpi: DPI,
       // units: 'px'
     };
+  }
+
+  // Document size multiplied by the PNG export scale. Used by PNG export only.
+  function getExportSize() {
+    const documentSize = getDocumentSize();
+
+    if (!documentSize.valid) return documentSize;
+
+    const scale = readNumber('exportScale', 1);
+    const width = Math.round(documentSize.width * scale);
+    const height = Math.round(documentSize.height * scale);
+
+    if (width > MAX_CANVAS_DIMENSION || height > MAX_CANVAS_DIMENSION) {
+      return {
+        valid: false,
+        message: `Export size cannot exceed ${MAX_CANVAS_DIMENSION.toLocaleString()} px on either side. Choose a smaller scale.`
+      };
+    }
+
+    return { valid: true, width, height, scale };
   }
 
 function updateDimensionLabel() {
@@ -517,7 +539,7 @@ function setMode(next) {
     const supportedTypes = [
       'image/jpeg',
       'image/png',
-      'image/webp'
+      'image/webp',
     ];
 
     if (!supportedTypes.includes(file.type)) {
@@ -536,6 +558,7 @@ function setMode(next) {
       if (token !== imageLoadToken) return;
 
       sourceImage = image;
+      sourceFileName = file.name;
 
       $('empty').hidden = true;
       preview.hidden = false;
@@ -1072,6 +1095,31 @@ ${background}
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  // Returns the uploaded file's name without its extension, or a default for other modes.
+  function getExportBaseName() {
+    if (mode === 'image' && sourceFileName) {
+      const base = sourceFileName
+        .replace(/\.[^.]+$/, '')          // remove extension
+        .replace(/[\\/:*?"<>|]+/g, '_')   // remove characters unsafe in filenames
+        .trim();
+
+      if (base) return `${base}_HEX`;
+    }
+
+    if (mode === 'background') return 'hex-background';
+    if (mode === 'text') {
+      const typed = $('text').value
+        .trim()
+        .replace(/\s+/g, '_')             // spaces and line breaks become underscores
+        .replace(/[\\/:*?"<>|]+/g, '')    // remove characters unsafe in filenames
+        .slice(0, 60);                    // keep the name a reasonable length
+
+      return typed ? `${typed}_TXT` : 'hex-type';
+    }
+
+    return 'hex-halftone';
+  }
+
   function confirmLargeExport(pixelCount, threshold, format) {
     if (pixelCount <= threshold) return true;
 
@@ -1083,14 +1131,14 @@ ${background}
   function exportPng() {
     if (!hasSource()) return;
 
-    const documentSize = getDocumentSize();
+    const documentSize = getExportSize();
 
     if (!documentSize.valid) {
       updateStatus('exportStatus', documentSize.message);
       return;
     }
 
-    const { width, height } = documentSize;
+    const { width, height, scale } = documentSize;
 
     if (!confirmLargeExport(width * height, PNG_WARNING_PIXELS, 'PNG')) {
       return;
@@ -1112,7 +1160,7 @@ ${background}
           throw new Error('Canvas rendering is unavailable in this browser.');
         }
 
-        const result = generateHexagons(width, height);
+        const result = generateHexagons(width, height, scale);
         const background = getBackgroundColour();
 
         if (background) {
@@ -1136,7 +1184,7 @@ ${background}
               'PNG export failed. Try a smaller document.'
             );
           } else {
-            downloadBlob(blob, 'hex-halftone.png');
+            downloadBlob(blob, `${getExportBaseName()}.png`);
 
             updateStatus(
               'exportStatus',
@@ -1193,7 +1241,7 @@ ${background}
           { type: 'image/svg+xml;charset=utf-8' }
         );
 
-        downloadBlob(blob, 'hex-halftone.svg');
+        downloadBlob(blob, `${getExportBaseName()}.svg`);
 
         updateStatus(
           'exportStatus',
