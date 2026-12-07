@@ -33,6 +33,7 @@
       <div class="actions">
         <button id="resetBtn" type="button">Reset</button>
         <button id="exportSvg" type="button" disabled>Export SVG</button>
+        <button id="exportZip" type="button" disabled>Export ZIP</button>
         <button class="primary" id="exportPng" type="button" disabled>Export PNG</button>
       </div>
     </header>
@@ -40,290 +41,126 @@
 
     <!-- LEFT SIDE  -->
     <div class="workspace">
-      <aside class="left">
-        <h2 class="section-title">Canvas Settings</h2>
-        <fieldset class="canvas-presets" aria-label="Canvas size">
-          <label class="preset" title="1080 × 1080">
-            <input type="radio" name="canvas-size" value="1080x1080" checked>
-            <span class="preset-icon" style="--w: 27px; --h: 27px"></span>
-            <span class="preset-label">1:1</span>
-          </label>
-
-          <label class="preset" title="1080 × 1350">
-            <input type="radio" name="canvas-size" value="1080x1350">
-            <span class="preset-icon" style="--w: 27px; --h: 35px"></span>
-            <span class="preset-label">4:5</span>
-          </label>
-
-          <label class="preset" title="1080 × 1920">
-            <input type="radio" name="canvas-size" value="1080x1920">
-            <span class="preset-icon" style="--w: 27px; --h: 49px"></span>
-            <span class="preset-label">9:16</span>
-          </label>
-
-          <label class="preset" title="1920 × 1080">
-            <input type="radio" name="canvas-size" value="1920x1080">
-            <span class="preset-icon" style="--w: 49px; --h: 27px"></span>
-            <span class="preset-label">16:9</span>
-          </label>
-        </fieldset>
-
-        <div class="fieldgrid">
-          <div class="field">
-            <label for="width">Width</label>
-            <input id="width" type="number" min="1" max="12000" value="1080">
-          </div>
-          <div class="field">
-            <label for="height">Height</label>
-            <input id="height" type="number" min="1" max="12000" value="1080">
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="exportScale">PNG export size</label>
-          <select id="exportScale" aria-label="PNG export size">
-            <!-- <option value="1">1×</option> -->
-            <option value="2">2×</option>
-            <!-- <option value="3">3×</option> -->
-            <option value="4">4× (print)</option>
-          </select>
-        </div>
-
-        <!-- <div class="fieldgrid fieldgrid-spaced">
-          <div class="field">
-            <label for="units">Units</label>
-            <select id="units" aria-label="Document units">
-              <option value="px">Pixels</option>
-              <option value="mm">Millimetres</option>
-              <option value="in">Inches</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="dpi">DPI</label>
-            <input id="dpi" type="number" min="36" max="1200" value="300">
-          </div>
-        </div>
-
-        <div class="hint">
-          Physical units are converted to pixels using your DPI setting.
-        </div> -->
-
-
-        <div data-mode="image"> <!-- image controls -->
-          <h2 class="section-title spaced">Source image</h2>
-          <label class="upload">
-          <input
-            id="file"
-            class="visually-hidden"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            aria-label="Choose a JPG, PNG or WebP image">
-          <strong>＋ Upload image</strong><br>
-          <small>Choose JPG, PNG or WebP</small>
-        </label>
-        </div> <!-- end of image controls -->
-
-
-        <!-- background controls  -->
-        <div data-mode="background" hidden>
-          <h2 class="section-title spaced">Background</h2>
-
-          <div class="control">
-            <div class="control-head">
-              <span>Grey level</span>
-              <span class="value" id="bgGreyVal">50%</span>
+<aside class="left">
+        <details class="acc" open>
+          <summary class="acc-head">
+            <span class="acc-chevron" aria-hidden="true"></span>
+            <span class="acc-text">
+              <strong>Presets</strong>
+              <small>Start from a ready-made look</small>
+            </span>
+          </summary>
+          <div class="acc-body">
+            <div class="preset-buttons" data-mode="image" hidden>
+              <button type="button" data-preset="portraitSmall">Portrait small</button>
+              <button type="button" data-preset="portraitBig">Portrait big</button>
             </div>
-            <input id="bgGrey" type="range" min="0" max="100" value="50" aria-label="Background grey level">
-          </div>
 
-          <div class="control">
-            <div class="control-head">
-              <span>Texture</span>
+            <div class="preset-buttons" data-mode="text" hidden>
+              <button type="button" data-preset="type1">Preset 1</button>
+              <button type="button" data-preset="type2">Preset 2</button>
+              <button type="button" data-preset="type3">Preset 3</button>
             </div>
-            <div class="segmented" data-group="bgTexture">
-              <button type="button" data-value="noise" class="active">Noise</button>
-              <button type="button" data-value="gradient">Gradient</button>
+
+            <div class="preset-buttons" data-mode="background" hidden>
+              <button type="button" data-preset="bgNoise">Noisy</button>
+              <button type="button" data-preset="bgGradient">Gradient</button>
             </div>
-            <input id="bgTexture" type="hidden" value="noise">
           </div>
+        </details>
 
-          <div class="control">
-            <div class="control-head">
-              <span>Noise scale</span>
-              <span class="value" id="bgNoiseScaleVal">50%</span>
+        <details class="acc">
+          <summary class="acc-head">
+            <span class="acc-chevron" aria-hidden="true"></span>
+            <span class="acc-text">
+              <strong>Hexagon settings</strong>
+              <small>Spacing, size, ink and warp</small>
+            </span>
+          </summary>
+          <div class="acc-body">
+            <div class="control">
+              <div class="control-head">
+                <span>Hexagon spacing</span>
+                <span class="value" id="spacingVal">6 px</span>
+              </div>
+              <input id="spacing" type="range" min="3" max="30" value="6" aria-label="Hexagon spacing">
+              <div class="hint">Smaller spacing creates more hexagons and finer image detail.</div>
             </div>
-            <input id="bgNoiseScale" type="range" min="0" max="100" value="50" aria-label="Noise scale">
-            <div class="hint">Size of the noise blobs. Affects Noise texture only.</div>
-          </div>
 
-          <div class="control">
-            <div class="control-head">
-              <span>Texture strength</span>
-              <span class="value" id="bgStrengthVal">50%</span>
+            <div class="control">
+              <div class="control-head">
+                <span>Maximum hexagon size</span>
+                <span class="value" id="maxSizeVal">100%</span>
+              </div>
+              <input id="maxSize" type="range" min="50" max="100" value="85" aria-label="Maximum hexagon size">
+              <div class="hint">Controls how large the darkest hexagons can grow within each cell.</div>
             </div>
-            <input id="bgStrength" type="range" min="0" max="100" value="50" aria-label="Texture strength">
-          </div>
-        </div>
-        <!-- end of bg controls  -->
 
-        <!-- text controls -->
-        <div data-mode="text" hidden>
-          <h2 class="section-title spaced">Text</h2>
-
-          <div class="control">
-            <div class="control-head">
-              <span>Your text</span>
+            <div class="control">
+              <div class="control-head">
+                <span>Ink bleed</span>
+                <span class="value" id="bleedVal">0%</span>
+              </div>
+              <input id="bleed" type="range" min="0" max="100" value="0" aria-label="Ink bleed">
+              <div class="hint">Makes the printed edges slightly heavier and more irregular.</div>
             </div>
-            <textarea id="text" rows="3" aria-label="Text to halftone">TESTER WORD</textarea>
-          </div>
 
-          <div class="control">
-            <div class="control-head">
-              <span>Text size</span>
-              <span class="value" id="textSizeVal">25%</span>
+            <div class="control">
+              <div class="control-head">
+                <span>Position irregularity</span>
+                <span class="value" id="jitterVal">0%</span>
+              </div>
+              <input id="jitter" type="range" min="0" max="35" value="0" aria-label="Position irregularity">
+              <div class="hint">Moves individual hexagons slightly away from the perfect grid.</div>
             </div>
-            <input id="textSize" type="range" min="5" max="100" value="25" aria-label="Text size">
-          </div>
 
-          <div class="control">
-            <div class="control-head">
-              <span>Type gradient</span>
-              <span class="value" id="textGradientVal">50%</span>
+            <div class="control">
+              <div class="control-head">
+                <span>Size variation</span>
+                <span class="value" id="variationVal">0%</span>
+              </div>
+              <input id="variation" type="range" min="0" max="40" value="0" aria-label="Size variation">
+              <div class="hint">Gives individual hexagons slightly different sizes.</div>
             </div>
-            <input id="textGradient" type="range" min="0" max="100" value="50" aria-label="Type gradient strength">
-          </div>
-        </div>
-        <!-- end of text controls -->
 
-        <div class="control">
-          <div class="control-head">
-            <h2 class="section-title">Hexagon colour</h2>
-          </div>
-          <div class="colour-options">
-            <button type="button" data-colour="#000000" class="active">Black</button>
-            <button type="button" data-colour="#ffffff">White</button>
-            <button type="button" data-colour="#FFD200">Gold</button>
-          </div>
-          <div class="hex-row">
-            <input id="inkPicker" type="color" value="#000000" aria-label="Pick hexagon colour">
-            <input id="inkHex" type="text" value="#000000" maxlength="7"
-                  spellcheck="false" autocomplete="off" placeholder="#000000"
-                  aria-label="Hexagon colour hex code">
-          </div>
-
-          <input id="ink" type="hidden" value="#000000">
-        </div>
-
-        <div class="control">
-          <div class="control-head">
-            <h2 class="section-title">RENDER BACKGROUND</h2>
-          </div>
-            <label>
-              <input type="checkbox" id="background" checked>
-              Fill Background
-            </label>
-        </div>
-
-        <div class="control" >
-          <div class="control-head">
-            <span>Brightness</span>
-            <span class="value" id="brightnessVal">0</span>
-          </div>
-          <input id="brightness" type="range" min="-100" max="100" value="0" aria-label="Brightness">
-        </div>
-
-        <!-- start image settings -->
-        <div data-mode="image">
-          <div class="control">
-            <div class="control-head">
-              <span>Placement</span>
+            <div class="control">
+              <div class="control-head">
+                <span>Warp depth</span>
+                <span class="value" id="warpVal">0%</span>
+              </div>
+              <input id="warp" type="range" min="0" max="200" value="0" aria-label="Warp depth">
+              <div class="hint">Gently bends and shifts the underlying hexagon grid.</div>
             </div>
-            <div class="placement-options">
-              <button type="button" data-fit="contain" class="active">Fit image</button>
-              <button type="button" data-fit="cover">Fill canvas</button>
+
+            <div class="control">
+              <div class="control-head">
+                <span>Warp size</span>
+                <span class="value" id="warpSizeVal">100%</span>
+              </div>
+              <input id="warpSize" type="range" min="100" max="300" value="100" aria-label="Warp size">
+              <div class="hint">Scales the size of the warp grid. 100% is the original size.</div>
             </div>
-            <input id="imageFit" type="hidden" value="contain">
-          </div>
 
-          <div class="control">
-            <div class="control-head">
-              <span>Zoom</span>
-              <span class="value" id="zoomVal">100%</span>
+            <div class="control">
+              <div class="control-head">
+                <span>Ink clumping</span>
+                <span class="value" id="clumpVal">0%</span>
+              </div>
+              <input id="clump" type="range" min="0" max="100" value="0" aria-label="Ink clumping">
+              <div class="hint">Creates patches where neighbouring hexagons grow together and overlap.</div>
             </div>
-            <input id="zoom" type="range" min="50" max="300" value="100" aria-label="Zoom">
           </div>
-
-          <div class="control">
-            <div class="control-head">
-              <span>Horizontal position</span>
-              <span class="value" id="posXVal">50%</span>
-            </div>
-            <input id="posX" type="range" min="0" max="100" value="50" aria-label="Horizontal image position">
-          </div>
-
-          <div class="control">
-            <div class="control-head">
-              <span>Vertical position</span>
-              <span class="value" id="posYVal">50%</span>
-            </div>
-            <input id="posY" type="range" min="0" max="100" value="50" aria-label="Vertical image position">
-          </div>
-
-          <button id="fitBtn" class="full-width" type="button" disabled>
-            Reset framing
-          </button>
-
-          <h2 class="section-title">Tone</h2>
-
-          <div class="control">
-            <div class="control-head">
-              <span>Minimum tone / cutoff</span>
-              <span class="value" id="cutoffVal">4%</span>
-            </div>
-            <input id="cutoff" type="range" min="0" max="45" value="4" aria-label="Minimum tone cutoff">
-            <div class="hint">Suppresses tiny hexagons in lighter areas.</div>
-          </div>
-
-          <div class="control">
-            <div class="control-head">
-              <span>Contrast</span>
-              <span class="value" id="contrastVal">0</span>
-            </div>
-            <input id="contrast" type="range" min="-100" max="100" value="0" aria-label="Contrast">
-          </div>
-
-          <div class="control">
-            <div class="control-head">
-              <span>Black point</span>
-              <span class="value" id="blackVal">0</span>
-            </div>
-            <input id="black" type="range" min="0" max="100" value="0" aria-label="Black point">
-          </div>
-
-          <div class="control">
-            <div class="control-head">
-              <span>White point</span>
-              <span class="value" id="whiteVal">100</span>
-            </div>
-            <input id="white" type="range" min="0" max="100" value="100" aria-label="White point">
-            <div class="hint">Stretch tonal range by setting the darkest and lightest input values.</div>
-          </div>
-
-          <div class="status" id="fileStatus" role="status" aria-live="polite">
-            No image loaded
-          </div>
-        </div> <!-- end image settings  -->
+        </details>
       </aside>
 
       <main class="center">
         <div class="workspace-label">
           <span>ARTBOARD · LIVE PREVIEW</span>
-          <span id="dimensionLabel">1600 × 1200 px</span>
+          <span id="dimensionLabel">1600 × 1600 px</span>
         </div>
 
         <div class="stage" id="stage">
           <div class="empty" id="empty">
-            <div class="symbol">⬡</div>
             <strong>Your canvas is ready.</strong><br>
             Upload an image to start making hexagonal halftones.
           </div>
@@ -346,138 +183,355 @@
 
       <!-- ////////////// RIGHT SIDE HERE ////////////// -->
       <aside class="right">
-        <h2 class="section-title">Hexagon Properties</h2>
 
-        <!-- Image mode presets -->
-        <div class="preset-buttons" data-mode="image" hidden>
-          <button type="button" data-preset="portraitSmall">Portrait small</button>
-          <button type="button" data-preset="portraitBig">Portrait big</button>
-        </div>
+        <!-- CANVAS SETTINGS (all modes) -->
+        <details class="acc">
+          <summary class="acc-head">
+            <span class="acc-chevron" aria-hidden="true"></span>
+            <span class="acc-text">
+              <strong>Canvas settings</strong>
+              <small>Canvas size and PNG export size</small>
+            </span>
+          </summary>
+          <div class="acc-body">
+            <fieldset class="canvas-presets" aria-label="Canvas size">
+              <label class="preset" title="1080 × 1080">
+                <input type="radio" name="canvas-size" value="1080x1080" checked>
+                <span class="preset-icon" style="--w: 27px; --h: 27px"></span>
+                <span class="preset-label">1:1</span>
+              </label>
+              <label class="preset" title="1080 × 1350">
+                <input type="radio" name="canvas-size" value="1080x1350">
+                <span class="preset-icon" style="--w: 27px; --h: 35px"></span>
+                <span class="preset-label">4:5</span>
+              </label>
+              <label class="preset" title="1080 × 1920">
+                <input type="radio" name="canvas-size" value="1080x1920">
+                <span class="preset-icon" style="--w: 27px; --h: 49px"></span>
+                <span class="preset-label">9:16</span>
+              </label>
+              <label class="preset" title="1920 × 1080">
+                <input type="radio" name="canvas-size" value="1920x1080">
+                <span class="preset-icon" style="--w: 49px; --h: 27px"></span>
+                <span class="preset-label">16:9</span>
+              </label>
+            </fieldset>
 
-        <!-- Type mode presets -->
-        <div class="preset-buttons" data-mode="text" hidden>
-          <button type="button" data-preset="type1">Preset 1</button>
-          <button type="button" data-preset="type2">Preset 2</button>
-          <button type="button" data-preset="type3">Preset 3</button>
-        </div>
+            <div class="fieldgrid">
+              <div class="field">
+                <label for="width">Width</label>
+                <input id="width" type="number" min="1" max="12000" value="1080">
+              </div>
+              <div class="field">
+                <label for="height">Height</label>
+                <input id="height" type="number" min="1" max="12000" value="1080">
+              </div>
+            </div>
 
-        <!-- Background mode presets -->
-        <div class="preset-buttons" data-mode="background" hidden>
-          <button type="button" data-preset="bgNoise">Noisy</button>
-          <button type="button" data-preset="bgGradient">Gradient</button>
-        </div>
-
-        <div class="control">
-          <div class="control-head">
-            <span>Hexagon spacing</span>
-            <span class="value" id="spacingVal">18 px</span>
+            <div class="field fieldgrid-spaced">
+              <label for="exportScale">PNG export size</label>
+              <select id="exportScale" aria-label="PNG export size">
+                <!-- <option value="1">1× (document size)</option> -->
+                <option value="2">2×</option>
+                <!-- <option value="3">3×</option> -->
+                <option value="4">4×</option>
+              </select>
+            </div>
           </div>
-          <input id="spacing" type="range" min="3" max="30" value="6" aria-label="Hexagon spacing">
-          <div class="hint">Smaller spacing creates more hexagons and finer image detail.</div>
-        </div>
+        </details>
 
-        <div class="control">
-          <div class="control-head">
-            <span>Maximum hexagon size</span>
-            <span class="value" id="maxSizeVal">100%</span>
-          </div>
-          <input id="maxSize" type="range" min="50" max="100" value="85" aria-label="Maximum hexagon size">
-          <div class="hint">Controls how large the darkest hexagons can grow within each cell.</div>
-        </div>
-        
+        <!-- SOURCE: IMAGE MODE -->
+        <details class="acc" data-mode="image" hidden>
+          <summary class="acc-head">
+            <span class="acc-chevron" aria-hidden="true"></span>
+            <span class="acc-text">
+              <strong>Source</strong>
+              <small>Select one or more images</small>
+            </span>
+          </summary>
+          <div class="acc-body">
+            <label class="upload">
+              <input
+                id="file"
+                class="visually-hidden"
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Choose one or more JPG, PNG or WebP images">
+              <strong>＋ Add images</strong><br>
+              <small>Select one or more JPG, PNG or WebP files</small>
+            </label>
 
-        <!-- <div class="control">
-          <div class="control-head">
-            <span>Grid orientation</span>
-          </div>
-          <select id="orientation" aria-label="Grid orientation">
-            <option value="flat">Flat-top hexagons</option>
-            <option value="pointy">Pointy-top hexagons</option>
-          </select>
-        </div> -->
+            <div class="image-list" id="imageList"></div>
 
-        <!-- <div class="control">
-          <div class="control-head">
-            <span>Ink grain</span>
-            <span class="value" id="grainVal">0%</span>
-          </div>
-          <input id="grain" type="range" min="0" max="100" value="0" aria-label="Ink grain">
-          <div class="hint">Controls the amount of tiny imperfections and missing ink.</div>
-        </div>
+            <button id="copyToAll" class="full-width" type="button" disabled>
+              Copy settings to all images
+            </button>
 
-        <div class="control">
-          <div class="control-head">
-            <span>Grain size</span>
-            <span class="value" id="grainSizeVal">2 px</span>
+            <div class="status" id="fileStatus" role="status" aria-live="polite">
+              No image loaded
+            </div>
           </div>
-          <input id="grainSize" type="range" min="1" max="8" value="2" aria-label="Grain size">
-          <div class="hint">Controls whether the texture is fine speckling or larger worn patches.</div>
-        </div> -->
-        
-        <h2 class="section-title">Ink</h2>
+        </details>
 
-        <div class="control">
-          <div class="control-head">
-            <span>Ink bleed</span>
-            <span class="value" id="bleedVal">0%</span>
+        <!-- SOURCE: TEXT MODE -->
+        <details class="acc" data-mode="text" hidden>
+          <summary class="acc-head">
+            <span class="acc-chevron" aria-hidden="true"></span>
+            <span class="acc-text">
+              <strong>Source</strong>
+              <small>Type the words to halftone</small>
+            </span>
+          </summary>
+          <div class="acc-body">
+            <div class="control">
+              <textarea id="text" rows="3" aria-label="Text to halftone">TESTER WORD</textarea>
+            </div>
           </div>
-          <input id="bleed" type="range" min="0" max="100" value="0" aria-label="Ink bleed">
-          <div class="hint">Makes the printed edges slightly heavier and more irregular.</div>
-        </div>
+        </details>
 
-        <div class="control">
-          <div class="control-head">
-            <span>Position irregularity</span>
-            <span class="value" id="jitterVal">0%</span>
+        <!-- TEXT SETTINGS: TEXT MODE -->
+        <details class="acc" data-mode="text" hidden>
+          <summary class="acc-head">
+            <span class="acc-chevron" aria-hidden="true"></span>
+            <span class="acc-text">
+              <strong>Text settings</strong>
+              <small>Size of the type</small>
+            </span>
+          </summary>
+          <div class="acc-body">
+            <div class="control">
+              <div class="control-head">
+                <span>Text size</span>
+                <span class="value" id="textSizeVal">25%</span>
+              </div>
+              <input id="textSize" type="range" min="5" max="100" value="25" aria-label="Text size">
+            </div>
           </div>
-          <input id="jitter" type="range" min="0" max="35" value="0" aria-label="Position irregularity">
-          <div class="hint">Moves individual hexagons slightly away from the perfect grid.</div>
-        </div>
+        </details>
 
-        <div class="control">
-          <div class="control-head">
-            <span>Size variation</span>
-            <span class="value" id="variationVal">0%</span>
-          </div>
-          <input id="variation" type="range" min="0" max="40" value="0" aria-label="Size variation">
-          <div class="hint">Gives individual hexagons slightly different sizes.</div>
-        </div>
+        <!-- TONE SETTINGS: BACKGROUND MODE -->
+        <details class="acc" data-mode="background" hidden>
+          <summary class="acc-head">
+            <span class="acc-chevron" aria-hidden="true"></span>
+            <span class="acc-text">
+              <strong>Tone settings</strong>
+              <small>Grey level and brightness</small>
+            </span>
+          </summary>
+          <div class="acc-body">
+            <div class="control">
+              <div class="control-head">
+                <span>Grey level</span>
+                <span class="value" id="bgGreyVal">50%</span>
+              </div>
+              <input id="bgGrey" type="range" min="0" max="100" value="50" aria-label="Background grey level">
+            </div>
 
-        <div class="control">
-          <div class="control-head">
-            <span>Warp depth</span>
-            <span class="value" id="warpVal">0%</span>
+            <div data-brightness-slot="background"></div>
           </div>
-          <input id="warp" type="range" min="0" max="200" value="0" aria-label="Warp depth">
-          <div class="hint">Gently bends and shifts the underlying hexagon grid.</div>
-        </div>
+        </details>
 
-        <div class="control">
-          <div class="control-head">
-            <span>Warp size</span>
-            <span class="value" id="warpSizeVal">100%</span>
-          </div>
-          <input id="warpSize" type="range" min="100" max="300" value="100" aria-label="Warp size">
-          <div class="hint">Scales the size of the warp grid. 100% is the original size.</div>
-        </div>
+        <!-- COLOUR (all modes) -->
+        <details class="acc">
+          <summary class="acc-head">
+            <span class="acc-chevron" aria-hidden="true"></span>
+            <span class="acc-text">
+              <strong>Colour</strong>
+              <small>Hexagon colour and background</small>
+            </span>
+          </summary>
+          <div class="acc-body">
+            <div class="control">
+              <div class="colour-options">
+                <button type="button" data-colour="#000000" class="active">Black</button>
+                <button type="button" data-colour="#ffffff">White</button>
+                <button type="button" data-colour="#FFD200">Yellow</button>
+              </div>
+              <div class="hex-row">
+                <input id="inkPicker" type="color" value="#000000" aria-label="Pick hexagon colour">
+                <input id="inkHex" type="text" value="#000000" maxlength="7"
+                       spellcheck="false" autocomplete="off" placeholder="#000000"
+                       aria-label="Hexagon colour hex code">
+              </div>
+              <input id="ink" type="hidden" value="#000000">
+            </div>
 
-        <div class="control">
-          <div class="control-head">
-            <span>Ink clumping</span>
-            <span class="value" id="clumpVal">0%</span>
+            <div class="control" data-hide-in="background">
+              <label>
+                <input type="checkbox" id="background" checked>
+                Fill background
+              </label>
+            </div>
           </div>
-          <input id="clump" type="range" min="0" max="100" value="0" aria-label="Ink clumping">
-          <div class="hint">Creates patches where neighbouring hexagons grow together and overlap.</div>
-        </div>
+        </details>
 
-        <!-- <div class="control">
-          <div class="control-head">
-            <span>Shape distortion</span>
-            <span class="value" id="shapeVal">0%</span>
+        <!-- SOURCE PLACEMENT: IMAGE MODE -->
+        <details class="acc" data-mode="image" hidden>
+          <summary class="acc-head">
+            <span class="acc-chevron" aria-hidden="true"></span>
+            <span class="acc-text">
+              <strong>Source placement</strong>
+              <small>Fit, fill, scale and position</small>
+            </span>
+          </summary>
+          <div class="acc-body">
+            <div class="control">
+              <div class="control-head">
+                <span>Placement</span>
+              </div>
+              <div class="placement-options">
+                <button type="button" data-fit="contain" class="active">Fit image</button>
+                <button type="button" data-fit="cover">Fill canvas</button>
+              </div>
+              <input id="imageFit" type="hidden" value="contain">
+            </div>
+
+            <div class="control">
+              <div class="control-head">
+                <span>Zoom</span>
+                <span class="value" id="zoomVal">100%</span>
+              </div>
+              <input id="zoom" type="range" min="50" max="300" value="100" aria-label="Zoom">
+            </div>
+
+            <div class="control">
+              <div class="control-head">
+                <span>Horizontal position</span>
+                <span class="value" id="posXVal">50%</span>
+              </div>
+              <input id="posX" type="range" min="0" max="100" value="50" aria-label="Horizontal image position">
+            </div>
+
+            <div class="control">
+              <div class="control-head">
+                <span>Vertical position</span>
+                <span class="value" id="posYVal">50%</span>
+              </div>
+              <input id="posY" type="range" min="0" max="100" value="50" aria-label="Vertical image position">
+            </div>
+
+            <button id="fitBtn" class="full-width" type="button" disabled>
+              Reset framing
+            </button>
           </div>
-          <input id="shape" type="range" min="0" max="100" value="0" aria-label="Shape distortion">
-          <div class="hint">Makes individual hexagons less geometrically perfect.</div>
-        </div> -->
+        </details>
+
+        <!-- TONE SETTINGS: IMAGE MODE -->
+        <details class="acc" data-mode="image" hidden>
+          <summary class="acc-head">
+            <span class="acc-chevron" aria-hidden="true"></span>
+            <span class="acc-text">
+              <strong>Tone settings</strong>
+              <small>Brightness, contrast and tonal range</small>
+            </span>
+          </summary>
+          <div class="acc-body">
+            <div class="control" id="brightnessControl">
+              <div class="control-head">
+                <span>Brightness</span>
+                <span class="value" id="brightnessVal">0</span>
+              </div>
+              <input id="brightness" type="range" min="-100" max="100" value="0" aria-label="Brightness">
+            </div>
+
+            <div class="control">
+              <div class="control-head">
+                <span>Minimum tone / cutoff</span>
+                <span class="value" id="cutoffVal">4%</span>
+              </div>
+              <input id="cutoff" type="range" min="0" max="45" value="4" aria-label="Minimum tone cutoff">
+              <div class="hint">Suppresses tiny hexagons in lighter areas.</div>
+            </div>
+
+            <div class="control">
+              <div class="control-head">
+                <span>Contrast</span>
+                <span class="value" id="contrastVal">0</span>
+              </div>
+              <input id="contrast" type="range" min="-100" max="100" value="0" aria-label="Contrast">
+            </div>
+
+            <div class="control">
+              <div class="control-head">
+                <span>Black point</span>
+                <span class="value" id="blackVal">0</span>
+              </div>
+              <input id="black" type="range" min="0" max="100" value="0" aria-label="Black point">
+            </div>
+
+            <div class="control">
+              <div class="control-head">
+                <span>White point</span>
+                <span class="value" id="whiteVal">100</span>
+              </div>
+              <input id="white" type="range" min="0" max="100" value="100" aria-label="White point">
+              <div class="hint">Stretch tonal range by setting the darkest and lightest input values.</div>
+            </div>
+          </div>
+        </details>
+
+        <!-- TEXTURE: BACKGROUND MODE -->
+        <details class="acc" data-mode="background" hidden>
+          <summary class="acc-head">
+            <span class="acc-chevron" aria-hidden="true"></span>
+            <span class="acc-text">
+              <strong>Texture</strong>
+              <small>Noise or gradient, scale and strength</small>
+            </span>
+          </summary>
+          <div class="acc-body">
+            <div class="control">
+              <div class="control-head">
+                <span>Texture</span>
+              </div>
+              <div class="segmented" data-group="bgTexture">
+                <button type="button" data-value="noise" class="active">Noise</button>
+                <button type="button" data-value="gradient">Gradient</button>
+              </div>
+              <input id="bgTexture" type="hidden" value="noise">
+            </div>
+
+            <div class="control" id="bgNoiseScaleControl">
+              <div class="control-head">
+                <span>Noise scale</span>
+                <span class="value" id="bgNoiseScaleVal">50%</span>
+              </div>
+              <input id="bgNoiseScale" type="range" min="0" max="100" value="50" aria-label="Noise scale">
+              <div class="hint">Size of the noise blobs. Affects Noise texture only.</div>
+            </div>
+
+            <div class="control">
+              <div class="control-head">
+                <span>Texture strength</span>
+                <span class="value" id="bgStrengthVal">50%</span>
+              </div>
+              <input id="bgStrength" type="range" min="0" max="100" value="50" aria-label="Texture strength">
+            </div>
+          </div>
+        </details>
+
+        <!-- EFFECTS: TEXT MODE -->
+        <details class="acc" data-mode="text" hidden>
+          <summary class="acc-head">
+            <span class="acc-chevron" aria-hidden="true"></span>
+            <span class="acc-text">
+              <strong>Effects</strong>
+              <small>Type gradient and brightness</small>
+            </span>
+          </summary>
+          <div class="acc-body">
+            <div class="control">
+              <div class="control-head">
+                <span>Type gradient</span>
+                <span class="value" id="textGradientVal">50%</span>
+              </div>
+              <input id="textGradient" type="range" min="0" max="100" value="50" aria-label="Type gradient strength">
+            </div>
+
+            <div data-brightness-slot="text"></div>
+          </div>
+        </details>
 
       </aside>
     </div>

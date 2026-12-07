@@ -52,13 +52,25 @@
 
 // Values are written into the matching control IDs.
   const LOOK_PRESETS = {
-    // Image mode
+    // --- IMAGE PRESETS 
     portraitSmall: {
+      cutoff: 4,
+      brightness: 0,
+      contrast: 0,
+      black: 0,
+      white: 100,
       spacing: 15,
+      jitter: 0,
       maxSize: 100,
       bleed: 15,
       variation: 10,
       clump: 10,
+      // spacing: 6,
+      warp: 0,
+      warpSize: 100,
+      // bgStrength: 100,
+      // bgTexture: 'noise',
+      // bgNoiseScale: 50,
     },
     portraitBig: {
       spacing: 6,
@@ -66,9 +78,23 @@
       bleed: 35,
       jitter: 7,
       variation: 6,
+      // cutoff: 4,
+      // brightness: 0,
+      // contrast: 0,
+      // black: 0,
+      // white: 100,
+      warp: 0,
+      warpSize: 100,
+      clump: 0,
+      // textSize: 25,
+      // textGradient: 50,
+      // bgGrey: 50,
+      // bgStrength: 100,
+      // bgTexture: 'noise',
+      // bgNoiseScale: 50,
     },
 
-    // Type mode
+    // --- TYPE PRESETS 
     type1: {
       textSize: 100,
       textGradient: 85,
@@ -80,6 +106,13 @@
       variation: 6,
       warp: 30,
       clump: 10,
+
+      warpSize: 100,
+
+      bgGrey: 50,
+      bgStrength: 100,
+      bgTexture: 'noise',
+      bgNoiseScale: 50,
     },
     type2: {
       textSize: 100,
@@ -92,7 +125,37 @@
       variation: 5,
       warp: 0,
       clump: 20,
+
+      brightness: 0,
+      contrast: 0,
+      black: 0,
+      white: 100,
+      bleed: 0,
+      jitter: 0,
+      variation: 0,
+      warp: 0,
+      warpSize: 100,
+      clump: 0,
+      shape: 0,
+      ink: '#000000',
+      background: true, // is checked
+      width: 1080,
+      height: 1080,
+      dpi: 300,
+      units: 'px',
+      imageFit: 'contain',
+      zoom: 100,
+      posX: 50,
+      posY: 50, 
+      text: 'TESTER WORD',
+      textSize: 25,
+      textGradient: 50,
+      bgGrey: 50,
+      bgStrength: 100,
+      bgTexture: 'noise',
+      bgNoiseScale: 50,
     },
+
     type3: {
       textSize: 100,
       textGradient: 15,
@@ -106,14 +169,45 @@
       clump: 45,
     },
 
-    // Background mode (texture only, for now)
+  // BACKGROUND PRESETS... 
     bgNoise: {
       bgTexture: 'noise',
+      bgStrength: 55,
+      spacing: 6, 
+      maxSize: 100, 
+      bleed: 20,
+      jitter: 10,
+      variation: 24,
+      warp: 30,
+      warpSize: 185,
+      clump: 10,
+      brightness: 14,
     },
+
     bgGradient: {
       bgTexture: 'gradient',
+      bgStrength: 100,
+      spacing: 6,
+      maxSize: 87,
+      bleed: 13,
+      jitter: 10,
+      variation: 24,
+      warp: 0,
+      warpScale: 100,
+      clump: 0,
+      brightness: 14,
+      clump: 0,
     },
   };
+
+  // The preset applied when each mode is opened.
+  const MODE_DEFAULT_PRESETS = {
+    image: 'portraitBig',
+    text: 'type1',
+    background: 'bgNoise',
+  };
+
+  let activePreset = null;
 
   const PREVIEW_MAX_DIMENSION = 1200;
   const PNG_WARNING_PIXELS = 50_000_000;
@@ -121,11 +215,21 @@
   const MAX_CANVAS_DIMENSION = 32767;
   const DPI = 300;
 
-
-  let sourceImage = null;
-  let sourceFileName = null;
   let renderTimer = null;
   let imageLoadToken = 0;
+  const SUPPORTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  
+  // Settings saved separately for each image.
+  const IMAGE_SETTING_IDS = [
+    'brightness', 'contrast', 'black', 'white', 'cutoff',
+    'zoom', 'posX', 'posY', 'imageFit',
+  ];
+  
+  let images = [];       // { name, url, image, settings }
+  let selectedIndex = -1;
+  
+  let sourceImage = null;
+  let sourceFileName = null;
 
   let mode = 'image'; // 'image' | 'text'
   // let customFontFamily = null;
@@ -330,6 +434,10 @@ function updateDimensionLabel() {
   }
 
 function scheduleRender() {
+  if (mode === 'image' && selectedIndex >= 0) {
+    images[selectedIndex].settings = captureImageSettings();
+  }
+
   updateControlLabels();
   updatePreviewBackdrop();
 
@@ -350,16 +458,13 @@ function scheduleRender() {
   }, 35);
 }
 
-  // Generates the grey texture that drives hexagon sizes in Background Mode.
+// Generates the grey texture that drives hexagon sizes in Background Mode.
 function drawBackgroundTexture(context, width, height) {
   const grey = clamp(readNumber('bgGrey', 50), 0, 100) / 100;
-  const strength = (readNumber('bgStrength', 50) / 100) * 0.35;
+  const strength = (readNumber('bgStrength', 50) / 100) * 0.5;
   const lift = readNumber('brightness', 0) / 100;
   const textureType = $('bgTexture').value;
 
-  // Noise scale: 0% = blobs about 5% of the longer side,
-  // 100% = blobs 1.5x the longer side (one or two on screen).
-  // Exponential mapping keeps the middle of the slider feeling even.
   const scaleAmount = clamp(readNumber('bgNoiseScale', 50), 0, 100) / 100;
   const longestSide = Math.max(width, height);
   const minCell = longestSide * 0.05;
@@ -397,7 +502,7 @@ function drawBackgroundTexture(context, width, height) {
   context.putImageData(image, 0, 0);
 }
 
-  // Smooth value noise: random values on a lattice of `cell` pixels,
+// Smooth value noise: random values on a lattice of `cell` pixels,
 // blended with a smoothstep curve. Returns 0..1.
 function valueNoise(x, y, cell, seed = 0) {
   const gx = x / cell;
@@ -436,7 +541,7 @@ function valueNoise(x, y, cell, seed = 0) {
 // Size is a % of canvas height, so preview and full-res export match.
 function drawTextSource(context, width, height) {
   const fontFamily = '"Baskov", Georgia, serif';
-  const lines = $('text').value.split('\n');
+  const lines = $('text').value.toUpperCase().split('\n');
 
   // --- Fit the text to the canvas ---
   let size = height * (readNumber('textSize', DEFAULTS.textSize) / 100);
@@ -474,7 +579,7 @@ function drawTextSource(context, width, height) {
   gradient.addColorStop(1, `rgb(${light},${light},${light})`);
 
   // --- Draw the text ---
-  const lineHeight = size * 0.9;
+  const lineHeight = size * 0.8;
   const top = height / 2 - ((lines.length - 1) * lineHeight) / 2;
 
   context.fillStyle = gradient;
@@ -504,6 +609,10 @@ function drawTextSource(context, width, height) {
 function setMode(next) {
   mode = next;
 
+  if (mode === 'image' && selectedIndex >= 0) {
+    applyImageSettings(images[selectedIndex].settings);
+  }
+
   $('imageMode').classList.toggle('active', mode === 'image');
   $('typeMode').classList.toggle('active', mode === 'text');
   $('backgroundMode').classList.toggle('active', mode === 'background');
@@ -523,72 +632,157 @@ function setMode(next) {
     el.hidden = el.dataset.hideIn.split(' ').includes(mode);
   });
 
+  if (mode === 'background') {
+    // syncSegmented('bgTexture');
+    syncBackgroundTextureUI()
+  }
+
   const ready = hasSource();
   $('empty').hidden = ready;
   preview.hidden = !ready;
 
+  applyLookPreset(MODE_DEFAULT_PRESETS[mode]);
+  placeBrightnessControl();
   updateDimensionLabel(); // also schedules a render
 }
 
-  // ---------------------------------------------------------------------------
-  // IMG LOADING
-  // ---------------------------------------------------------------------------
-  function loadImage(file) {
-    if (!file) return;
+// The brightness slider lives in a different section for each mode.
+  // Moving the one element keeps its ID unique.
+  function placeBrightnessControl() {
+    const slot = document.querySelector(`[data-brightness-slot="${mode}"]`);
 
-    const supportedTypes = [
-      'image/jpeg',
-      'image/png',
-      'image/webp',
-    ];
+    if (slot) {
+      slot.appendChild($('brightnessControl'));
+    }
+  }
 
-    if (!supportedTypes.includes(file.type)) {
-      updateStatus('fileStatus', 'Please choose a JPG, PNG or WebP image.');
-      $('file').value = '';
+  // ---------------------------------------------------------------------------
+  // IMAGE LOADING (single or batch) AND PER-IMAGE SETTINGS
+  // ---------------------------------------------------------------------------
+
+  function readImage(url) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('Could not read image'));
+      image.src = url;
+    });
+  }
+
+  function defaultImageSettings() {
+    const settings = {};
+    IMAGE_SETTING_IDS.forEach((id) => {
+      settings[id] = String(DEFAULTS[id]);
+    });
+    return settings;
+  }
+
+  function captureImageSettings() {
+    const settings = {};
+    IMAGE_SETTING_IDS.forEach((id) => {
+      settings[id] = $(id).value;
+    });
+    return settings;
+  }
+
+  function applyImageSettings(settings) {
+    IMAGE_SETTING_IDS.forEach((id) => {
+      $(id).value = settings[id];
+    });
+    syncFitButtons();
+  }
+
+  async function loadImages(files) {
+    const valid = files.filter((file) => SUPPORTED_TYPES.includes(file.type));
+
+    if (valid.length === 0) {
+      updateStatus('fileStatus', 'Please choose JPG, PNG or WebP images.');
       return;
     }
 
-    const token = ++imageLoadToken;
-    const objectUrl = URL.createObjectURL(file);
-    const image = new Image();
+    const firstNewIndex = images.length;
 
-    image.onload = () => {
-      URL.revokeObjectURL(objectUrl);
+    for (const file of valid) {
+      const url = URL.createObjectURL(file);
 
-      if (token !== imageLoadToken) return;
+      try {
+        const image = await readImage(url);
+        images.push({
+          name: file.name,
+          url,
+          image,
+          settings: defaultImageSettings(),
+        });
+      } catch (error) {
+        URL.revokeObjectURL(url);
+        console.warn(`Could not read ${file.name}`, error);
+      }
+    }
 
-      sourceImage = image;
-      sourceFileName = file.name;
+    renderImageList();
 
-      $('empty').hidden = true;
-      preview.hidden = false;
-      $('fitBtn').disabled = false;
+    if (images.length > firstNewIndex) {
+      selectImage(firstNewIndex);
+    } else {
+      updateStatus('fileStatus', 'Could not read those images. Try other files.');
+    }
+  }
 
-      updateStatus(
-        'fileStatus',
-        `${image.naturalWidth.toLocaleString()} × ${image.naturalHeight.toLocaleString()} px`
-      );
+  function selectImage(index) {
+    if (!images[index]) return;
 
-      updateStatus('previewStatus', 'Live preview');
+    // Save the current image's settings before switching.
+    if (selectedIndex >= 0 && images[selectedIndex]) {
+      images[selectedIndex].settings = captureImageSettings();
+    }
 
-      updateDimensionLabel();
-      renderPreview();
-    };
+    selectedIndex = index;
 
-    image.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
+    const item = images[index];
+    sourceImage = item.image;
+    sourceFileName = item.name;
 
-      if (token !== imageLoadToken) return;
+    applyImageSettings(item.settings);
 
-      updateStatus(
-        'fileStatus',
-        'Could not read that image. Try another file.'
-      );
+    $('empty').hidden = true;
+    preview.hidden = false;
+    $('fitBtn').disabled = false;
 
-      $('file').value = '';
-    };
+    updateStatus(
+      'fileStatus',
+      `${item.image.naturalWidth.toLocaleString()} × ${item.image.naturalHeight.toLocaleString()} px · ${images.length} image${images.length === 1 ? '' : 's'}`
+    );
+    updateStatus('previewStatus', 'Live preview');
 
-    image.src = objectUrl;
+    renderImageList();
+    updateDimensionLabel(); // also schedules the render
+  }
+
+function renderImageList() {
+    const list = $('imageList');
+    list.replaceChildren();
+
+    images.forEach((item, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `thumb${index === selectedIndex ? ' active' : ''}`;
+      button.title = item.name;
+
+      const thumb = document.createElement('img');
+      thumb.src = item.url;
+      thumb.alt = item.name;
+
+      const label = document.createElement('span');
+      label.textContent = item.name;
+
+      button.append(thumb, label);
+      button.addEventListener('click', () => selectImage(index));
+
+      list.append(button);
+    });
+
+    $('copyToAll').disabled = images.length < 2;
+    $('exportZip').disabled = images.length < 1;
   }
 
   // Draw the source image into the output-sized sampling canvas.
@@ -655,6 +849,262 @@ function getSourceImageData(width, height) {
     }
 
     return context.getImageData(0, 0, width, height);
+  }
+
+  // ---------------------------------------------------------------------------
+  // COPY SETTINGS & BATCH ZIP EXPORT
+  // ---------------------------------------------------------------------------
+
+  function copySettingsToAll() {
+    const current = captureImageSettings();
+
+    images.forEach((item) => {
+      item.settings = { ...current };
+    });
+
+    updateStatus('fileStatus', `Settings copied to ${images.length} images`);
+  }
+
+  const nextTick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  // Creates a safe filename stem from an uploaded file name.
+  function baseNameFromFile(name) {
+    const base = name
+      .replace(/\.[^.]+$/, '')
+      .replace(/[\\/:*?"<>|]+/g, '_')
+      .trim();
+
+    return base || 'image';
+  }
+
+  // Avoids duplicate names inside the ZIP, such as two files called photo.jpg.
+  function uniqueName(name, usedNames) {
+    const stem = name.replace(/\.png$/, '');
+    let candidate = name;
+    let counter = 2;
+
+    while (usedNames.has(candidate)) {
+      candidate = `${stem}_${counter}.png`;
+      counter += 1;
+    }
+
+    usedNames.add(candidate);
+    return candidate;
+  }
+
+  const ZIP_CRC_TABLE = (() => {
+    const table = new Uint32Array(256);
+
+    for (let n = 0; n < 256; n += 1) {
+      let c = n;
+
+      for (let k = 0; k < 8; k += 1) {
+        c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      }
+
+      table[n] = c >>> 0;
+    }
+
+    return table;
+  })();
+
+  function zipCrc32(bytes) {
+    let crc = 0xffffffff;
+
+    for (let i = 0; i < bytes.length; i += 1) {
+      crc = ZIP_CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+    }
+
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  // Builds a ZIP file from { name, data } entries. Files are stored, not compressed.
+  function buildZip(entries) {
+    const encoder = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    entries.forEach((entry) => {
+      const nameBytes = encoder.encode(entry.name);
+      const data = entry.data;
+      const crc = zipCrc32(data);
+
+      // Local file header
+      const local = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(local.buffer);
+
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);       // version needed
+      lv.setUint16(6, 0x0800, true);   // UTF-8 filenames
+      lv.setUint16(8, 0, true);        // method: stored
+      lv.setUint16(10, 0, true);       // time
+      lv.setUint16(12, 0x21, true);    // date: 1 Jan 1980
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      local.set(nameBytes, 30);
+
+      // Central directory header
+      const central = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(central.buffer);
+
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, 0, true);
+      cv.setUint16(14, 0x21, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      central.set(nameBytes, 46);
+
+      localParts.push(local, data);
+      centralParts.push(central);
+      offset += local.length + data.length;
+    });
+
+    const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+
+    // End of central directory record
+    const end = new Uint8Array(22);
+    const ev = new DataView(end.buffer);
+
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    return new Blob([...localParts, ...centralParts, end], { type: 'application/zip' });
+  }
+
+  // Renders the current image at full size and returns a PNG blob.
+  function renderPngBlob(width, height, scale) {
+    const result = generateHexagons(width, height, scale);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+      throw new Error('Canvas rendering is unavailable in this browser.');
+    }
+
+    const background = getBackgroundColour();
+
+    if (background) {
+      context.fillStyle = background;
+      context.fillRect(0, 0, width, height);
+    }
+
+    context.drawImage(
+      createInkLayer(width, height, result.hexagons, result.colour),
+      0,
+      0
+    );
+
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        canvas.width = 0;
+        canvas.height = 0;
+
+        if (blob) {
+          resolve(blob);
+        } else {
+          reject(new Error('PNG encoding failed.'));
+        }
+      }, 'image/png');
+    });
+  }
+
+  async function exportBatchZip() {
+    if (mode !== 'image') {
+      updateStatus('exportStatus', 'Switch to Image Mode to export a batch.');
+      return;
+    }
+
+    if (images.length === 0) return;
+
+    // Uses the export size from the PNG export scale step.
+    const documentSize = getExportSize();
+
+    if (!documentSize.valid) {
+      updateStatus('exportStatus', documentSize.message);
+      return;
+    }
+
+    const { width, height, scale } = documentSize;
+
+    if (!confirmLargeExport(width * height, PNG_WARNING_PIXELS, 'PNG')) {
+      return;
+    }
+
+    // Save the selected image's latest settings, then remember which image was selected.
+    images[selectedIndex].settings = captureImageSettings();
+    const returnIndex = selectedIndex;
+    const usedNames = new Set();
+    const entries = [];
+
+    try {
+      for (let i = 0; i < images.length; i += 1) {
+        const item = images[i];
+
+        updateStatus(
+          'exportStatus',
+          `Exporting ${i + 1} of ${images.length}…`
+        );
+        await nextTick(); // lets the status message appear
+
+        applyImageSettings(item.settings);
+        sourceImage = item.image;
+
+        const pngBlob = await renderPngBlob(width, height, scale);
+
+        // If you added setPngDpi, tag the PNG at 300 DPI here.
+        const taggedBlob = await setPngDpi(pngBlob, DPI);
+
+        const name = uniqueName(`${baseNameFromFile(item.name)}_hex.png`, usedNames);
+
+        entries.push({
+          name,
+          data: new Uint8Array(await taggedBlob.arrayBuffer()),
+        });
+      }
+
+      downloadBlob(buildZip(entries), 'hex-batch.zip');
+
+      updateStatus(
+        'exportStatus',
+        `ZIP exported · ${entries.length} images at ${width.toLocaleString()} × ${height.toLocaleString()} px`
+      );
+    } catch (error) {
+      console.error('Batch export failed:', error);
+      updateStatus('exportStatus', `Batch export failed: ${error.message}`);
+    } finally {
+      // Restore the image that was selected before the export.
+      selectedIndex = returnIndex;
+      sourceImage = images[returnIndex].image;
+      applyImageSettings(images[returnIndex].settings);
+      renderImageList();
+      updateDimensionLabel();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -887,54 +1337,6 @@ function load_text() {
   
 }
 
-  // ---------------------------------------------------------------------------
-  // INK TEXTURE
-  // ---------------------------------------------------------------------------
-
-  // function generateGrainMarks(width, height, scale = 1) {
-  //   const amount = readNumber('grain', 0) / 100;
-  //   const size = readNumber('grainSize', DEFAULTS.grainSize) * scale;
-
-  //   if (amount <= 0) return [];
-
-  //   // Keep texture density bounded for large documents.
-  //   const cellSize = Math.max(
-  //     0.5,
-  //     size * 2.5,
-  //     Math.sqrt((width * height) / 250000)
-  //   );
-
-  //   const columns = Math.ceil(width / cellSize);
-  //   const rows = Math.ceil(height / cellSize);
-
-  //   const marks = [];
-
-  //   for (let row = 0; row < rows; row += 1) {
-  //     for (let column = 0; column < columns; column += 1) {
-  //       if (seededRandom(column, row, 71) > amount * 0.65) {
-  //         continue;
-  //       }
-
-  //       const x =
-  //         (column + 0.5 +
-  //           (seededRandom(column, row, 72) - 0.5) * 0.8) *
-  //         cellSize;
-
-  //       const y =
-  //         (row + 0.5 +
-  //           (seededRandom(column, row, 73) - 0.5) * 0.8) *
-  //         cellSize;
-
-  //       const radius =
-  //         size * (0.2 + seededRandom(column, row, 74) * 0.3);
-
-  //       marks.push({ x, y, radius });
-  //     }
-  //   }
-
-  //   return marks;
-  // }
-
   function createInkLayer(
     width,
     height,
@@ -956,27 +1358,6 @@ function load_text() {
     hexagons.forEach((hexagon) => {
       drawHexagon(context, hexagon, colour);
     });
-
-    // const grainMarks = generateGrainMarks(width, height, scale);
-
-    // if (grainMarks.length) {
-    //   context.save();
-    //   context.globalCompositeOperation = 'destination-out';
-
-    //   grainMarks.forEach((mark) => {
-    //     context.beginPath();
-    //     context.arc(
-    //       mark.x,
-    //       mark.y,
-    //       mark.radius,
-    //       0,
-    //       Math.PI * 2
-    //     );
-    //     context.fill();
-    //   });
-
-    //   context.restore();
-    // }
 
     return layer;
   }
@@ -1093,6 +1474,89 @@ ${background}
     link.remove();
 
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // ---------------------------------------------------------------------------
+  // PNG DPI METADATA
+  // ---------------------------------------------------------------------------
+
+  const PNG_CRC_TABLE = (() => {
+    const table = new Uint32Array(256);
+
+    for (let n = 0; n < 256; n += 1) {
+      let c = n;
+
+      for (let k = 0; k < 8; k += 1) {
+        c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      }
+
+      table[n] = c >>> 0;
+    }
+
+    return table;
+  })();
+
+  function pngCrc32(bytes) {
+    let crc = 0xffffffff;
+
+    for (let i = 0; i < bytes.length; i += 1) {
+      crc = PNG_CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+    }
+
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function makePngChunk(type, data) {
+    const chunk = new Uint8Array(12 + data.length);
+    const view = new DataView(chunk.buffer);
+
+    view.setUint32(0, data.length);
+
+    for (let i = 0; i < 4; i += 1) {
+      chunk[4 + i] = type.charCodeAt(i);
+    }
+
+    chunk.set(data, 8);
+    view.setUint32(8 + data.length, pngCrc32(chunk.subarray(4, 8 + data.length)));
+
+    return chunk;
+  }
+
+  // Returns a new PNG blob with a pHYs chunk set to the given DPI.
+  async function setPngDpi(blob, dpi) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const view = new DataView(bytes.buffer);
+
+    const pixelsPerMetre = Math.round(dpi / 0.0254);
+    const physData = new Uint8Array(9);
+    const physView = new DataView(physData.buffer);
+
+    physView.setUint32(0, pixelsPerMetre);
+    physView.setUint32(4, pixelsPerMetre);
+    physData[8] = 1; // unit: metre
+
+    const physChunk = makePngChunk('pHYs', physData);
+    const parts = [bytes.subarray(0, 8)]; // PNG signature
+
+    let offset = 8;
+
+    while (offset < bytes.length) {
+      const length = view.getUint32(offset);
+      const type = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
+      const end = offset + 12 + length;
+
+      if (type !== 'pHYs') {
+        parts.push(bytes.subarray(offset, end));
+      }
+
+      if (type === 'IHDR') {
+        parts.push(physChunk);
+      }
+
+      offset = end;
+    }
+
+    return new Blob(parts, { type: 'image/png' });
   }
 
   // Returns the uploaded file's name without its extension, or a default for other modes.
@@ -1259,38 +1723,6 @@ ${background}
     }, 30);
   }
 
-  // ---------------------------------------------------------------------------
-  // COLOUR PICKER & EVENT LISTENERS ETC
-  // ---------------------------------------------------------------------------
-
-  // async function pickColour(target) {
-  //   if (!window.EyeDropper) {
-  //     window.alert(
-  //       'Your browser does not support the eyedropper. Please use the colour picker instead.'
-  //     );
-  //     return;
-  //   }
-
-  //   try {
-  //     const result = await new window.EyeDropper().open();
-
-  //     if (target === 'ink') {
-  //       $('ink').value = result.sRGBHex;
-  //     } else if (target === 'background') {
-  //       $('backgroundColor').value = result.sRGBHex;
-  //       $('background').value = 'custom';
-  //     }
-
-  //     scheduleRender();
-
-  //   } catch (error) {
-  //     // Closing the eyedropper is a normal cancellation.
-  //     if (error.name !== 'AbortError') {
-  //       console.warn('Colour picker failed:', error);
-  //     }
-  //   }
-  // }
-
   const colourButtons = document.querySelectorAll('.colour-options button');
 
   function syncColourButtons() {
@@ -1365,6 +1797,24 @@ function syncSegmented(groupName) {
     });
 }
 
+function syncBackgroundTextureUI() {
+    syncSegmented('bgTexture');
+    $('bgNoiseScaleControl').hidden = $('bgTexture').value !== 'noise';
+  }
+
+function syncPresetButtons() {
+  document.querySelectorAll('[data-preset]').forEach((button) => {
+    button.classList.toggle('active', button.dataset.preset === activePreset);
+  });
+}
+
+function setBackgroundTexture(value) {
+    $('bgTexture').value = value;
+    // syncSegmented('bgTexture');
+    syncBackgroundTextureUI()
+    scheduleRender();
+  }
+
 function setupSegmented(groupName) {
   document
     .querySelectorAll(`.segmented[data-group="${groupName}"] button`)
@@ -1404,15 +1854,17 @@ function resetSettings() {
       el.value = value;
     }
   });
-
+  activePreset = null;
+  syncPresetButtons();
   updateDimensionLabel();
   scheduleRender();
   syncColourButtons();
   syncFitButtons();
-  syncSegmented('bgTexture');
+  // syncSegmented('bgTexture');
+  syncBackgroundTextureUI()
 }
 
-  function applyLookPreset(key) {
+function applyLookPreset(key) {
     const preset = LOOK_PRESETS[key];
     if (!preset) return;
 
@@ -1421,21 +1873,16 @@ function resetSettings() {
       if (el) el.value = value;
     });
 
-    syncSegmented('bgTexture');
+    activePreset = key;
+    syncBackgroundTextureUI();
+    syncPresetButtons();
     scheduleRender();
   }
 
   $('file').addEventListener('change', (event) => {
-    loadImage(event.target.files[0]);
-  });
-
-  // $('inkDropper').addEventListener('click', () => {
-  //   pickColour('ink');
-  // });
-
-  // $('backgroundDropper').addEventListener('click', () => {
-  //   pickColour('background');
-  // });
+      loadImages(Array.from(event.target.files));
+      event.target.value = ''; // lets the user pick the same files again
+    });
 
   function on(id, eventName, handler) {
     const el = $(id);
@@ -1455,6 +1902,9 @@ function resetSettings() {
     on(id, 'change', updateDimensionLabel);
   });
 
+  on('exportZip', 'click', exportBatchZip);
+  on('copyToAll', 'click', copySettingsToAll);
+
   
   $('fitBtn').addEventListener('click', () => {
     $('imageFit').value = 'contain';
@@ -1473,12 +1923,20 @@ function resetSettings() {
   
   $('exportPng').addEventListener('click', exportPng);
   $('exportSvg').addEventListener('click', exportSvg);
+  $('exportZip').addEventListener('click', exportBatchZip);
+  $('copyToAll').addEventListener('click', copySettingsToAll);
   $('resetBtn').addEventListener('click', resetSettings);
   
   
   
   ['bgGrey', 'bgStrength', 'bgNoiseScale'].forEach((id) => on(id, 'input', scheduleRender));
-  setupSegmented('bgTexture');
+  document
+      .querySelectorAll('.segmented[data-group="bgTexture"] button')
+      .forEach((button) => {
+        button.addEventListener('click', () => {
+          setBackgroundTexture(button.dataset.value);
+        });
+      });
   document.querySelectorAll('[data-preset]').forEach((button) => {
     button.addEventListener('click', () => applyLookPreset(button.dataset.preset));
   });
@@ -1501,7 +1959,8 @@ function resetSettings() {
   if (initialPreset) {
     applyPreset(initialPreset.value);
   }
-
+  applyLookPreset(MODE_DEFAULT_PRESETS[mode]);
+  placeBrightnessControl();
   updateDimensionLabel();
   syncColourButtons();
   syncFitButtons();
